@@ -82,6 +82,8 @@ describe('AuthenticationPage', () => {
     authMocks.registerLocalAccount.mockResolvedValue(demoUser)
     renderAuthenticationPage('register')
 
+    await user.type(screen.getByLabelText('Prénom'), 'Léa')
+    await user.type(screen.getByLabelText('Nom'), 'Martin')
     await user.type(screen.getByLabelText('Adresse e-mail'), 'lecteur@example.com')
     await user.type(screen.getByLabelText('Mot de passe'), 'mot-de-passe')
     await user.click(screen.getByRole('button', { name: /créer mon compte/i }))
@@ -95,6 +97,45 @@ describe('AuthenticationPage', () => {
     expect(authMocks.registerLocalAccount).toHaveBeenCalledWith(
       'lecteur@example.com',
       'mot-de-passe',
+      'Léa',
+      'Martin',
+    )
+  })
+
+  it('envoie les champs prénom et nom au service API', async () => {
+    const user = userEvent.setup()
+    siteConfigMock.authApiUrl = '/api/auth'
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ user: demoUser }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderAuthenticationPage('register')
+
+    await user.type(screen.getByLabelText('Prénom'), 'Léa')
+    await user.type(screen.getByLabelText('Nom'), 'Martin')
+    await user.type(screen.getByLabelText('Adresse e-mail'), 'lea@example.com')
+    await user.type(screen.getByLabelText('Mot de passe'), 'mot-de-passe')
+    await user.click(screen.getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: /créer mon compte/i }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Ton compte a bien été créé. Tu peux maintenant te connecter.',
+    )
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/auth',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'register',
+          email: 'lea@example.com',
+          password: 'mot-de-passe',
+          firstName: 'Léa',
+          lastName: 'Martin',
+          consent: true,
+        }),
+      }),
     )
   })
 

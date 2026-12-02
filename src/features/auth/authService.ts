@@ -4,6 +4,8 @@ export type UserRole = 'user' | 'admin'
 
 export type AuthUser = {
   email: string
+  firstName?: string
+  lastName?: string
   role: UserRole
   createdAt: string
 }
@@ -31,6 +33,8 @@ function isStoredAccount(value: unknown): value is StoredAccount {
   return (
     isRecord(value) &&
     typeof value.email === 'string' &&
+    (!('firstName' in value) || typeof value.firstName === 'string') &&
+    (!('lastName' in value) || typeof value.lastName === 'string') &&
     (value.role === 'user' || value.role === 'admin') &&
     typeof value.createdAt === 'string' &&
     typeof value.salt === 'string' &&
@@ -42,6 +46,8 @@ function isAuthUser(value: unknown): value is AuthUser {
   return (
     isRecord(value) &&
     typeof value.email === 'string' &&
+    (!('firstName' in value) || typeof value.firstName === 'string') &&
+    (!('lastName' in value) || typeof value.lastName === 'string') &&
     (value.role === 'user' || value.role === 'admin') &&
     typeof value.createdAt === 'string'
   )
@@ -104,6 +110,8 @@ function normalizeEmail(email: string) {
 function toAuthUser(account: StoredAccount): AuthUser {
   return {
     email: account.email,
+    ...(account.firstName ? { firstName: account.firstName } : {}),
+    ...(account.lastName ? { lastName: account.lastName } : {}),
     role: account.role,
     createdAt: account.createdAt,
   }
@@ -117,8 +125,22 @@ export function startUserSession(user: AuthUser) {
   saveSession(user)
 }
 
-export async function registerLocalAccount(email: string, password: string) {
+export async function registerLocalAccount(
+  email: string,
+  password: string,
+  firstName: string,
+  lastName: string,
+) {
   const normalizedEmail = normalizeEmail(email)
+  const normalizedFirstName = firstName.trim()
+  const normalizedLastName = lastName.trim()
+
+  if (!normalizedFirstName || !normalizedLastName) {
+    throw new Error('Le prénom et le nom sont obligatoires.')
+  }
+  if (normalizedFirstName.length > 80 || normalizedLastName.length > 80) {
+    throw new Error('Le prénom et le nom ne peuvent pas dépasser 80 caractères.')
+  }
   if (
     localDemoEnabled &&
     (normalizedEmail === demoAdminEmail || normalizedEmail === demoUserEmail)
@@ -135,6 +157,8 @@ export async function registerLocalAccount(email: string, password: string) {
   crypto.getRandomValues(salt)
   const account: StoredAccount = {
     email: normalizedEmail,
+    firstName: normalizedFirstName,
+    lastName: normalizedLastName,
     role: 'user',
     createdAt: new Date().toISOString(),
     salt: toHex(salt),

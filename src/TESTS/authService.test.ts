@@ -59,10 +59,17 @@ describe('gestion de session', () => {
 
 describe('comptes locaux', () => {
   it('normalise l’adresse à l’inscription et ne stocke pas le mot de passe en clair', async () => {
-    const user = await registerLocalAccount('  Lecteur@Example.com ', 'mot-de-passe-valide')
+    const user = await registerLocalAccount(
+      '  Lecteur@Example.com ',
+      'mot-de-passe-valide',
+      ' Léa ',
+      ' Martin ',
+    )
     const storedAccounts = JSON.parse(localStorage.getItem(accountsKey) ?? '[]')
 
     expect(user.email).toBe('lecteur@example.com')
+    expect(user.firstName).toBe('Léa')
+    expect(user.lastName).toBe('Martin')
     expect(user.role).toBe('user')
     expect(storedAccounts).toHaveLength(1)
     expect(storedAccounts[0].passwordHash).not.toBe('mot-de-passe-valide')
@@ -70,11 +77,17 @@ describe('comptes locaux', () => {
   })
 
   it('refuse une adresse déjà inscrite après normalisation', async () => {
-    await registerLocalAccount('lecteur@example.com', 'mot-de-passe-valide')
+    await registerLocalAccount('lecteur@example.com', 'mot-de-passe-valide', 'Léa', 'Martin')
 
     await expect(
-      registerLocalAccount(' Lecteur@Example.com ', 'autre-mot-de-passe'),
+      registerLocalAccount(' Lecteur@Example.com ', 'autre-mot-de-passe', 'Léa', 'Martin'),
     ).rejects.toThrow('Un compte existe déjà avec cette adresse e-mail.')
+  })
+
+  it('refuse une inscription sans prénom ou nom', async () => {
+    await expect(
+      registerLocalAccount('lecteur@example.com', 'mot-de-passe-valide', '', 'Martin'),
+    ).rejects.toThrow('Le prénom et le nom sont obligatoires.')
   })
 
   it('connecte un compte de démonstration avec les bons identifiants', async () => {
@@ -95,7 +108,7 @@ describe('comptes locaux', () => {
 
   it('refuse les adresses réservées aux comptes de démonstration', async () => {
     await expect(
-      registerLocalAccount('admin@novelee.test', 'mot-de-passe-valide'),
+      registerLocalAccount('admin@novelee.test', 'mot-de-passe-valide', 'Admin', 'Novelee'),
     ).rejects.toThrow('Cette adresse est réservée à un compte de démonstration.')
   })
 

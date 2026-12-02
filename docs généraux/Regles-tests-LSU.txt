@@ -1,0 +1,224 @@
+REGLES DE TEST — NOVELEE
+Base documentaire : LSU - Novelee
+Version : 1 — section profil mise à jour selon le LSU V2 (RG-09 à RG-14)
+
+OBJECTIF
+========
+Définir les règles testables pour le frontend Novelee à partir du document LSU.
+Les règles couvrent le parcours membre, la sécurité des échanges, les attentes
+de l'interface et les tests nécessaires pendant la réalisation.
+
+REGLES FONCTIONNELLES
+=====================
+
+AUTH-01 — Accès au compte
+Un membre doit pouvoir créer un compte, se connecter et se déconnecter.
+Les routes membre ne doivent pas afficher de données de compte sans session.
+Les rôles et autorisations doivent être vérifiés côté serveur, pas seulement
+dans le navigateur.
+
+AUTH-02 — Inscription
+Le formulaire d'inscription doit demander prénom, nom, adresse e-mail,
+mot de passe et consentement.
+Le serveur doit valider les champs, normaliser l'adresse e-mail, refuser les
+doublons et attribuer le rôle "user" aux inscriptions publiques.
+Le mot de passe ne doit jamais être retourné en clair ni enregistré en clair.
+
+PROFILE-01 — Profil lecteur
+Le membre peut consulter et modifier son nom affiché, sa présentation et ses
+préférences de lecture.
+RG-09 : le nom affiché est obligatoire et limité à 40 caractères.
+RG-10 : la présentation est facultative et limitée à 280 caractères.
+
+PROFILE-02 — Genres
+RG-11 : les genres favoris doivent appartenir à la liste proposée, sans doublons,
+avec un maximum de 10 genres.
+Les préférences enregistrées doivent être disponibles à la découverte des lecteurs.
+
+PROFILE-03 — Confidentialité
+RG-12 : exactement deux options sont disponibles pour la visibilité : "Visible"
+et "Masqué". Un profil masqué ne doit pas être proposé dans la découverte.
+RG-13 : exactement deux options sont disponibles pour le contact : "Lecteurs
+compatibles" et "Aucun". "Aucun" implique l'absence de suggestions.
+Les préférences visibles dans le frontend ne remplacent pas leur application
+effective par le serveur.
+
+PROFILE-04 — Projection publique (RG-14)
+Le profil public ne contient que le nom affiché, l'avatar, la présentation, les
+livres et les genres.
+L'e-mail, le prénom, le nom et la localisation ne sont jamais exposés aux autres
+membres.
+
+BOOK-01 — Bibliothèque
+Le membre peut rechercher un livre, consulter sa fiche et l'ajouter ou le retirer
+de sa bibliothèque.
+Chaque livre peut avoir l'un des statuts suivants : "À lire", "En cours" ou "Lu".
+Les changements de statut et la progression doivent être conservés par le service
+de données lorsqu'il sera connecté.
+
+BOOK-02 — Progression
+La progression de lecture doit respecter les limites fournies par les données du
+livre.
+La progression sert à appliquer les règles anti-spoilers.
+Les règles exactes pages/chapitres et les cas où le nombre total est inconnu
+doivent être décidés avec le backend.
+
+MATCH-01 — Découverte et matching
+Les suggestions doivent s'appuyer sur les livres ou genres communs retenus par
+le produit.
+Chaque suggestion doit expliquer sa pertinence sans révéler des informations
+privées.
+Le membre peut accepter, ignorer ou masquer une suggestion.
+Les personnes bloquées ou masquées ne sont pas présentées.
+
+CHAT-01 — Conversations
+Seuls les participants autorisés peuvent consulter ou envoyer les messages.
+Le membre peut signaler ou bloquer un autre membre.
+L'interface affiche les états d'envoi, d'erreur et de reconnexion.
+Le contrôle des droits est appliqué par le serveur.
+
+SPOILER-01 — Protection contre les spoilers
+Les contenus dépassant la progression de lecture déclarée sont masqués ou
+accompagnés d'un avertissement avant affichage.
+La règle s'applique aux messages, avis, aperçus et notifications.
+Le membre peut révéler volontairement un contenu masqué.
+
+NOTIF-01 — Notifications
+Seul le destinataire peut consulter ses notifications.
+Chaque notification possède un état lu/non lu et ouvre l'élément correspondant.
+Les aperçus de notifications ne doivent pas révéler de spoilers.
+
+REVIEW-01 — Avis et recommandations
+Le membre peut créer, modifier et supprimer ses propres avis selon les règles
+produit qui seront définies.
+Un avis comportant un spoiler doit être identifié et protégé.
+Les recommandations sont liées aux préférences et aux lectures selon le contrat
+validé du service.
+
+ARCHIVE-01 — Archives et historique
+Archiver un livre ou une conversation ne le supprime pas.
+Le membre peut retrouver et restaurer un élément archivé.
+L'historique ne présente que les activités permises pour le compte courant.
+
+UI-01 — Etats des écrans
+Toute page dépendant d'un service présente un état de chargement, de succès,
+d'erreur et d'absence de données.
+Les erreurs proposent une action compréhensible, notamment réessayer si possible.
+La perte de connexion ne doit pas afficher un faux message de succès.
+
+UI-02 — Langue et responsive
+Les parcours utilisateur du lancement sont disponibles en français.
+Les écrans restent utilisables sur mobile, tablette et ordinateur.
+Les formulaires et commandes restent accessibles sans défilement horizontal
+involontaire.
+
+PRIV-01 — Données personnelles
+Un membre ne peut pas consulter les données privées d'un autre compte.
+Les données de démonstration locales ne sont pas considérées comme un stockage
+de production.
+Aucun secret, mot de passe réel ni donnée personnelle réelle ne doit apparaître
+dans les rapports de test.
+
+REGLES DU FAUX BACKEND D'INSCRIPTION ACTUEL
+===========================================
+Ces règles décrivent uniquement le serveur Express de démonstration, pas une
+spécification de production.
+
+1. Prénom et nom obligatoires, chacun limité à 80 caractères.
+2. Adresse e-mail valide, normalisée en minuscules.
+3. Mot de passe de 8 à 128 caractères.
+4. Consentement explicitement accepté.
+5. Une adresse normalisée ne peut être inscrite qu'une fois.
+6. Chaque inscription publique reçoit le rôle "user".
+7. Le mot de passe est haché et son hash n'est jamais retourné.
+8. L'inscription réussie retourne un utilisateur sans secret.
+9. Les comptes sont conservés dans une mémoire temporaire et disparaissent à
+   l'arrêt du serveur.
+10. Le faux backend ne doit pas être déployé ni utilisé avec de vrais comptes.
+
+TYPES DE TESTS A REALISER
+=========================
+
+TESTS UNITAIRES
+Vérifier les règles pures : validation des noms, genres, statuts de livres,
+progression, filtres de matching, masquage de spoilers, notifications lues et
+validation des préférences.
+
+TESTS DE COMPOSANTS
+Vérifier les formulaires et états des écrans : champs requis, erreurs, succès,
+annulation, filtres, choix de visibilité, états vides et navigation clavier.
+
+TESTS D'INTEGRATION
+Vérifier les pages avec leurs services, la navigation et les réponses API simulées.
+Tester les erreurs serveur, les données invalides et l'actualisation des données.
+
+TESTS DE CONTRAT API
+Vérifier méthode, chemin, en-têtes, corps JSON, réponses et codes d'erreur pour
+les comptes, profils, livres, matching, conversations et notifications.
+Les contrats backend ne sont pas encore définis pour ces domaines.
+
+TESTS E2E
+Vérifier le parcours complet :
+inscription -> profil -> ajout d'un livre -> découverte -> mise en relation ->
+conversation -> notification.
+Ajouter le parcours d'un contenu masqué par la règle anti-spoiler.
+
+TESTS D'ACCESSIBILITE
+Vérifier navigation clavier, focus visible, labels, annonces d'erreur, noms
+accessibles, contraste et utilisation avec lecteur d'écran.
+Le niveau de conformité cible doit être décidé par le projet.
+
+TESTS RESPONSIVE ET COMPATIBILITE
+Vérifier les parcours sur tailles mobile, tablette et bureau ainsi que sur les
+navigateurs retenus (Chromium, Firefox et WebKit/Safari).
+Les dimensions exactes et navigateurs minimum supportés doivent être définis.
+
+TESTS VISUELS
+Comparer des captures des pages profil, bibliothèque, découverte et conversation
+sur les tailles d'écran de référence.
+
+TESTS DE SECURITE
+Vérifier séparation des comptes, accès serveur, blocage, signalement, fuite
+d'informations, absence de secrets et absence de données sensibles dans les traces.
+La sécurité du backend doit faire l'objet de tests côté serveur.
+
+TESTS DE PERFORMANCE ET DE CHARGE
+Mesurer temps d'affichage, poids des ressources et parcours principaux.
+Le LSU évoque 10 000 utilisateurs actifs et plusieurs centaines de milliers de
+visites, mais ne précise pas le nombre simultané ni les pics de trafic.
+Ne pas définir de seuil de charge avant d'avoir établi le scénario attendu.
+
+TESTS UTILISATEURS
+Faire tester les scénarios par des lecteurs correspondant aux personas LSU :
+trouver un lecteur compatible, choisir ses préférences et engager une conversation
+sans spoiler.
+Recueillir les points de blocage sans transformer les résultats d'un petit
+échantillon en seuil fonctionnel fixe.
+
+TESTS DE FUMEE ET DE DEPLOIEMENT
+Vérifier build, démarrage, routes directes, ressources statiques, API disponible
+ou indisponible et routage SPA dans Docker/Nginx.
+
+REGLES D'ARCHITECTURE POUR LES TESTS
+===================================
+- Les pages restent dans src/pages/user/ et assemblent l'interface.
+- La logique métier et les appels API restent dans src/features/<domaine>/.
+- Les routes restent déclarées dans src/App.tsx.
+- La navigation membre reste déclarée dans src/lib/navigation.ts.
+- Les tests unitaires et composants se trouvent dans src/TESTS/.
+- Les tests du faux serveur Express se trouvent dans server/.
+- Les pages ne doivent pas appeler directement fetch pour leurs opérations métier.
+- Les contrôles d'accès réels sont appliqués par le backend.
+
+DECISIONS A PRENDRE AVANT LES TESTS DE PRODUCTION
+================================================
+1. Définir les formats et sources des données des enquêtes LSU : certaines
+   sommes de pourcentages et certains chiffres de marché demandent clarification.
+2. Confirmer la cible d'âge et les personas prioritaires.
+3. Définir l'algorithme de matching et les raisons de suggestion affichées.
+4. Choisir la mesure de progression : pages, chapitres ou les deux.
+5. Définir les règles de blocage, signalement et modération.
+6. Définir les contrats API et la gestion réelle des sessions.
+7. Définir les navigateurs, seuils d'accessibilité et objectifs de performance.
+8. Aligner la roadmap LSU avec l'état actuel du projet.
+
