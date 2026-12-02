@@ -72,6 +72,7 @@ Après l'installation ou la mise à jour, vérifie le projet :
 npm run lint
 npm run build
 npm run test:run
+npm run test:server
 ```
 
 ## Générer et rédiger un rapport de tests
@@ -585,6 +586,9 @@ Objectifs :
 - `BetaSignupSection.test.tsx` : succès, erreurs HTTP et API désactivée.
 - `CookieBanner.test.tsx` : consentement, persistance et réouverture des préférences.
 - `dashboardAccess.test.tsx` : redirections frontend selon la session et le rôle.
+- `profileService.test.ts` : RG-09 à RG-14, bornes du profil, isolation et projection publique sans données privées.
+- `ProfileSettingsPage.test.tsx` : options RG-12/RG-13, sauvegarde temporaire, annulation et aperçu public.
+- `server/authApp.test.js` : tests HTTP du faux backend d'inscription et de connexion.
 - `mainFlows.e2e.spec.ts` : accueil, connexion de démonstration, déconnexion et route 404.
 
 Les tests E2E nécessitent l'installation du navigateur Playwright, par exemple avec

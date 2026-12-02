@@ -50,6 +50,8 @@ npm run preview
 | `npm run build` | Vérifie les projets TypeScript puis génère le build de production dans `dist/`. |
 | `npm run preview` | Sert localement le build de production. |
 | `npm run lint` | Exécute ESLint sur le dépôt. |
+| `npm run server:dev` | Lance le faux serveur Express d'authentification local. |
+| `npm run test:server` | Exécute les tests HTTP du faux serveur. |
 
 ## Configuration
 
@@ -107,8 +109,22 @@ dépendent de l’action :
 }
 ```
 
-Les actions acceptées sont `login`, `register` et `reset`. L’inscription ajoute
-`consent: true` et le formulaire de réinitialisation n’envoie pas de mot de passe.
+Les actions acceptées sont `login`, `register` et `reset`. L'inscription envoie aussi
+`firstName`, `lastName` et `consent: true`. Le formulaire de réinitialisation n'envoie
+pas de mot de passe.
+
+Exemple de corps pour une inscription :
+
+```json
+{
+  "action": "register",
+  "firstName": "Léa",
+  "lastName": "Martin",
+  "email": "lea@example.com",
+  "password": "mot-de-passe",
+  "consent": true
+}
+```
 L’API doit vérifier les entrées, gérer les mots de passe et les sessions, appliquer
 les autorisations côté serveur et attribuer le rôle `user` aux inscriptions publiques.
 
@@ -145,6 +161,35 @@ renseignée, l’API reste prioritaire et ce mode local n’est pas utilisé pou
 modifiables dans le navigateur. Les comptes admin ne sont pas protégés contre les
 visiteurs du site. N’active jamais ce mode pour une application contenant de vrais
 comptes ou des données sensibles; utilise alors une API d’authentification.
+
+#### Faux backend Express pour le développement local
+
+Le dépôt inclut un serveur Express de démonstration. Dans un premier terminal, lance :
+
+```powershell
+npm run server:dev
+```
+
+Dans `.env.local`, configure l'URL utilisée par le frontend :
+
+```dotenv
+VITE_AUTH_API_URL=/api/auth
+```
+
+Puis, dans un second terminal, lance le frontend :
+
+```powershell
+npm run dev
+```
+
+Vite transmet les requêtes `/api` au serveur Express local. Le faux backend accepte
+l'inscription et la connexion, vérifie le consentement, empêche les doublons et hache
+les mots de passe avec `scrypt`. La réinitialisation n'est pas implémentée.
+
+**Limites importantes :** les comptes sont conservés dans une `Map` en mémoire et
+disparaissent à l'arrêt du serveur. Le serveur ne crée pas de session sécurisée ni de
+cookie HttpOnly. Il sert uniquement à tester l'intégration locale et ne doit jamais
+être déployé ni utilisé avec de vrais comptes.
 
 #### Comptes de démonstration
 

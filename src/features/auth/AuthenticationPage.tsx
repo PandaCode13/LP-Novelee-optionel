@@ -36,6 +36,8 @@ const pageContent: Record<
 }
 
 function AuthenticationPage({ mode }: { mode: AuthenticationMode }) {
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [passwordVisible, setPasswordVisible] = useState(false)
@@ -59,7 +61,7 @@ function AuthenticationPage({ mode }: { mode: AuthenticationMode }) {
         }
 
         const user = mode === 'register'
-          ? await registerLocalAccount(email, password)
+          ? await registerLocalAccount(email, password, firstName, lastName)
           : await loginLocalAccount(email, password)
         navigate(user.role === 'admin' ? '/admin/dashboard' : '/dashboard', { replace: true })
         return
@@ -73,18 +75,32 @@ function AuthenticationPage({ mode }: { mode: AuthenticationMode }) {
           action: mode,
           email,
           ...(mode !== 'reset' ? { password } : {}),
-          ...(mode === 'register' ? { consent } : {}),
+          ...(mode === 'register' ? { firstName, lastName, consent } : {}),
         }),
       })
 
       if (!response.ok) {
-        throw new Error(
+        const fallbackMessage =
           mode === 'reset'
             ? 'Impossible d’envoyer les instructions pour le moment.'
             : mode === 'register'
               ? 'Impossible de créer le compte pour le moment.'
-              : 'E-mail ou mot de passe invalide, ou service indisponible.',
-        )
+              : 'E-mail ou mot de passe invalide, ou service indisponible.'
+        let serviceMessage: string | null = null
+        try {
+          const errorPayload: unknown = await response.json()
+          if (
+            typeof errorPayload === 'object' &&
+            errorPayload !== null &&
+            'error' in errorPayload &&
+            typeof errorPayload.error === 'string'
+          ) {
+            serviceMessage = errorPayload.error
+          }
+        } catch {
+          serviceMessage = null
+        }
+        throw new Error(serviceMessage ?? fallbackMessage)
       }
 
       if (mode === 'login') {
@@ -107,6 +123,14 @@ function AuthenticationPage({ mode }: { mode: AuthenticationMode }) {
 
         const user: AuthUser = {
           email: responseUser.email,
+          firstName:
+            'firstName' in responseUser && typeof responseUser.firstName === 'string'
+              ? responseUser.firstName
+              : undefined,
+          lastName:
+            'lastName' in responseUser && typeof responseUser.lastName === 'string'
+              ? responseUser.lastName
+              : undefined,
           role: responseUser.role,
           createdAt:
             'createdAt' in responseUser && typeof responseUser.createdAt === 'string'
@@ -128,6 +152,8 @@ function AuthenticationPage({ mode }: { mode: AuthenticationMode }) {
       )
       if (mode === 'reset') setEmail('')
       if (mode === 'register') {
+        setFirstName('')
+        setLastName('')
         setEmail('')
         setPassword('')
         setConsent(false)
@@ -170,6 +196,35 @@ function AuthenticationPage({ mode }: { mode: AuthenticationMode }) {
           <p className="auth-description">{content.description}</p>
 
           <form className="auth-form" onSubmit={handleSubmit}>
+            {mode === 'register' && (
+              <>
+                <label className="field-label" htmlFor="auth-first-name">Prénom</label>
+                <input
+                  className="email-input"
+                  id="auth-first-name"
+                  name="firstName"
+                  type="text"
+                  autoComplete="given-name"
+                  maxLength={80}
+                  value={firstName}
+                  onChange={(event) => setFirstName(event.target.value)}
+                  required
+                />
+
+                <label className="field-label" htmlFor="auth-last-name">Nom</label>
+                <input
+                  className="email-input"
+                  id="auth-last-name"
+                  name="lastName"
+                  type="text"
+                  autoComplete="family-name"
+                  maxLength={80}
+                  value={lastName}
+                  onChange={(event) => setLastName(event.target.value)}
+                  required
+                />
+              </>
+            )}
             <label className="field-label" htmlFor="auth-email">Adresse e-mail</label>
             <input
               className="email-input"

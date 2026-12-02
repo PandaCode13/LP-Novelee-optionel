@@ -14,7 +14,7 @@ test('la page d’accueil est accessible', async ({ page }) => {
 test('un membre de démonstration peut se connecter puis se déconnecter', async ({ page }) => {
   await page.goto('/connexion')
   await page.getByLabel('Adresse e-mail').fill('lecteur@novelee.test')
-  await page.getByLabel('Mot de passe').fill('DemoUser!2026')
+  await page.getByRole('textbox', { name: 'Mot de passe' }).fill('DemoUser!2026')
   await page.getByRole('button', { name: /me connecter/i }).click()
 
   await expect(page).toHaveURL(/\/dashboard$/)
